@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ממשק קשרים וחיבורים - היכרות חווייתית</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Rubik (clean modern Hebrew font) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="./style.css">
+    <script type="module" src="./script.js"></script>
+
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Loading Screen Overlay -->
+    <div id="loading-screen" class="fixed inset-0 bg-slate-950 z-50 flex flex-col items-center justify-center text-center p-6">
+        <div class="w-16 h-16 rounded-full border-4 border-violet-600/30 border-t-violet-500 animate-spin mb-4"></div>
+        <h3 class="text-lg font-bold text-white">מתחבר לשרת הקשרים...</h3>
+        <p class="text-xs text-slate-400 mt-2">טוען את נתוני הסדנה ומסנכרן את המפה</p>
+    </div>
+
+    <!-- Header -->
+    <header class="border-b border-violet-950/60 bg-slate-950/90 backdrop-blur-md px-6 py-4 sticky top-0 z-40 shadow-lg">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-gradient-to-tr from-violet-600 to-fuchsia-600 rounded-xl shadow-lg shadow-violet-500/20">
+                    <i class="fa-solid fa-circle-nodes text-2xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black bg-clip-text text-transparent bg-gradient-to-r from-violet-400 via-fuchsia-300 to-indigo-300">קשרים וחיבורים</h1>
+                    <p class="text-xs text-violet-300/80 font-medium">מרחב היכרות אינטראקטיבי דינמי ומסונכרן</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <span class="text-xs bg-slate-900 border border-slate-800 text-slate-300 px-3.5 py-1.5 rounded-xl font-bold">
+                    <i class="fa-solid fa-users text-violet-400 ml-1.5"></i>רשומות בחדר: <span id="header-user-count" class="text-white font-black">0</span>
+                </span>
+                <!-- Admin view toggler -->
+                <button onclick="toggleAdminMode()" id="admin-toggle-btn" class="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white rounded-xl text-xs font-bold transition-all border border-slate-700">
+                    <i class="fa-solid fa-lock-open ml-1.5"></i>הזנת נתונים (מנהלת)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- Left Column: Controls & Information -->
+        <section class="lg:col-span-4 flex flex-col gap-6">
+            
+            <!-- PANEL 1: CHOOSE NAME (USER SELECTOR) -->
+            <div id="panel-welcome" class="bg-slate-900/90 border border-violet-800/30 rounded-2xl p-5 shadow-2xl backdrop-blur-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-violet-600 to-fuchsia-600"></div>
+                
+                <div class="space-y-4">
+                    <div class="text-center py-2">
+                        <div class="w-12 h-12 rounded-full bg-violet-950 flex items-center justify-center text-violet-400 text-xl mx-auto border border-violet-800/40 mb-2">
+                            <i class="fa-solid fa-fingerprint"></i>
+                        </div>
+                        <h2 class="text-lg font-bold text-white">מי את בחדר?</h2>
+                        <p class="text-xs text-slate-400 mt-1">בחרי את שמך כדי לגלות את החיבורים האישיים שלך בחדר</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="relative">
+                            <select id="user-selector" onchange="handleUserSelection(this.value)" class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-xl px-3.5 py-3 text-xs text-white focus:outline-none transition-all">
+                                <option value="">בחר משתתפת...</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 2: PERSONAL DASHBOARD (Once a name is selected) -->
+            <div id="panel-personal-dashboard" class="hidden bg-slate-900/95 border border-emerald-800/30 rounded-2xl p-5 shadow-2xl backdrop-blur-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-emerald-500 to-teal-500"></div>
+
+                <div class="space-y-5">
+                    <!-- Profile header -->
+                    <div class="flex items-start gap-3 border-b border-slate-850 pb-4">
+                        <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-emerald-500 to-teal-500 flex items-center justify-center text-white font-black text-lg shadow-md shadow-emerald-500/10" id="pd-avatar">
+                            -
+                        </div>
+                        <div>
+                            <h3 class="text-base font-black text-white" id="pd-name">-</h3>
+                            <span class="inline-block text-[10px] bg-slate-950 border border-slate-800 text-emerald-400 font-bold px-2.5 py-0.5 rounded-full mt-1" id="pd-authority">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Answers overview -->
+                    <div>
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2.5">הבחירות שלך בשאלון:</span>
+                        <div class="grid grid-cols-2 gap-2" id="pd-answers-grid">
+                            <!-- Injected dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Personalized matching results -->
+                    <div class="pt-3 border-t border-slate-800">
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2.5 flex items-center justify-between">
+                            <span>חברות הנפש המקצועיות שלך בחדר:</span>
+                            <i class="fa-solid fa-network-wired text-emerald-400"></i>
+                        </span>
+                        
+                        <div class="space-y-2.5" id="pd-matches-list">
+                            <!-- Match items injected dynamically -->
+                        </div>
+                    </div>
+
+                    <button onclick="clearUserSelection()" class="w-full py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl text-xs font-bold transition-all">
+                        <i class="fa-solid fa-arrow-right-to-bracket ml-1.5"></i>החלף משתתפת
+                    </button>
+                </div>
+            </div>
+
+            <!-- PANEL 3: ADMIN & DATA ENTRY PANEL (Hidden by default, toggled by Host) -->
+            <div id="panel-admin" class="hidden bg-slate-900/90 border border-fuchsia-800/30 rounded-2xl p-5 shadow-2xl backdrop-blur-sm relative overflow-hidden">
+                <div class="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-fuchsia-600 to-pink-600"></div>
+
+                <div class="space-y-4">
+                    <h2 class="text-base font-bold text-fuchsia-300 border-b border-slate-850 pb-2 flex items-center justify-between">
+                        <span>ניהול והזנת נתונים</span>
+                        <button onclick="toggleAdminMode()" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-times"></i></button>
+                    </h2>
+                    
+                    <!-- Form to add single participant -->
+                    <form onsubmit="handleAdminAddSubmit(event)" class="space-y-3 pt-1">
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">הוספת משתתפת חדשה:</span>
+                        
+                        <div>
+                            <input type="text" id="admin-name" required placeholder="שם מלא (לדוגמה: רוני כהן)" class="w-full bg-slate-950 border border-slate-800 focus:border-fuchsia-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                        </div>
+                        <div>
+                            <input type="text" id="admin-authority" required placeholder="הרשות המיוצגת (לדוגמה: עיריית הרצליה)" class="w-full bg-slate-950 border border-slate-800 focus:border-fuchsia-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+                        </div>
+
+                        <!-- Question selection grid -->
+                        <div class="space-y-2 bg-slate-950/40 p-2.5 rounded-xl border border-slate-850/60 max-h-40 overflow-y-auto">
+                            <!-- Q1 -->
+                            <div class="flex items-center justify-between text-xs pb-1.5 border-b border-slate-850">
+                                <span class="text-slate-300">1. קיץ או חורף?</span>
+                                <select id="admin-q1" class="bg-slate-900 border border-slate-800 text-white rounded p-1 text-[11px] focus:outline-none">
+                                    <option value="קיץ">קיץ</option>
+                                    <option value="חורף">חורף</option>
+                                </select>
+                            </div>
+                            <!-- Q2 -->
+                            <div class="flex items-center justify-between text-xs pb-1.5 border-b border-slate-850">
+                                <span class="text-slate-300">2. קפה או תה?</span>
+                                <select id="admin-q2" class="bg-slate-900 border border-slate-800 text-white rounded p-1 text-[11px] focus:outline-none">
+                                    <option value="קפה">קפה</option>
+                                    <option value="תה">תה</option>
+                                </select>
+                            </div>
+                            <!-- Q3 -->
+                            <div class="flex items-center justify-between text-xs pb-1.5 border-b border-slate-850">
+                                <span class="text-slate-300">3. בוקר או לילה?</span>
+                                <select id="admin-q3" class="bg-slate-900 border border-slate-800 text-white rounded p-1 text-[11px] focus:outline-none">
+                                    <option value="בוקר">בוקר</option>
+                                    <option value="לילה">לילה</option>
+                                </select>
+                            </div>
+                            <!-- Q4 -->
+                            <div class="flex items-center justify-between text-xs pb-1.5 border-b border-slate-850">
+                                <span class="text-slate-300">4. שוקולד או מלוח?</span>
+                                <select id="admin-q4" class="bg-slate-900 border border-slate-800 text-white rounded p-1 text-[11px] focus:outline-none">
+                                    <option value="שוקולד">שוקולד</option>
+                                    <option value="מלוח">מלוח</option>
+                                </select>
+                            </div>
+                            <!-- Q5 -->
+                            <div class="flex items-center justify-between text-xs pb-1.5 border-b border-slate-850">
+                                <span class="text-slate-300">5. כלב או חתול?</span>
+                                <select id="admin-q5" class="bg-slate-900 border border-slate-800 text-white rounded p-1 text-[11px] focus:outline-none">
+                                    <option value="כלב">כלב</option>
+                                    <option value="חתול">חתול</option>
+                                </select>
+                            </div>
+                            <!-- Q6 -->
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-300">6. ספונטני או תכנון?</span>
+                                <select id="admin-q6" class="bg-slate-900 border border-slate-800 text-white rounded p-1 text-[11px] focus:outline-none">
+                                    <option value="ספונטני">ספונטני</option>
+                                    <option value="תכנון">תכנון</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-2 bg-fuchsia-600 hover:bg-fuchsia-500 text-white rounded-xl font-bold text-xs transition-all flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>הוספת משתתפת</span>
+                        </button>
+                    </form>
+
+                    <!-- Bulk Actions -->
+                    <div class="pt-3 border-t border-slate-850 space-y-2">
+                        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">פעולות מהירות למנהלת:</span>
+                        
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="generateDemoUsers()" class="p-2 bg-slate-950 border border-slate-800 hover:border-fuchsia-600 rounded-xl text-[11px] font-bold text-white transition-all flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-wand-magic-sparkles text-fuchsia-400"></i>
+                                <span>מחולל 40 דמו</span>
+                            </button>
+                            <button onclick="clearAllData()" class="p-2 bg-slate-950 border border-slate-850 hover:border-rose-600 rounded-xl text-[11px] font-bold text-rose-300 transition-all flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-trash-can"></i>
+                                <span>אפס את כל החדר</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL 4: MANUAL CONNECTION COLLAPSIBLE -->
+            <div id="manual-connect-box" class="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 shadow-md">
+                <button onclick="toggleManualConnectionTab()" class="w-full flex justify-between items-center text-xs font-bold text-slate-400 uppercase tracking-wider">
+                    <span>חיבור ידני בין משתתפות</span>
+                    <i class="fa-solid fa-angle-down transition-transform" id="manual-angle-icon"></i>
+                </button>
+                
+                <div id="manual-connection-content" class="hidden mt-4 space-y-3 pt-2 border-t border-slate-800/60">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 mb-1">משתתפת ראשונה</label>
+                        <select id="conn-user-1" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-xs text-white focus:outline-none">
+                            <option value="">בחר משתתפת...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 mb-1">משתתפת שנייה</label>
+                        <select id="conn-user-2" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-xs text-white focus:outline-none">
+                            <option value="">בחר משתתפת...</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-400 mb-1">הערת חיבור</label>
+                        <input type="text" id="conn-notes" placeholder="לדוגמה: שת\"פ בתחום המגדר" class="w-full bg-slate-950 border border-slate-800 rounded-lg p-1.5 text-xs text-white focus:outline-none">
+                    </div>
+                    <button onclick="handleCreateConnection()" class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-all">
+                        צרו חיבור מיוחד במפה
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Column: Map & Tables -->
+        <section class="lg:col-span-8 flex flex-col gap-4">
+            
+            <!-- Map Card -->
+            <div class="bg-slate-900/80 border border-violet-800/30 rounded-2xl shadow-2xl backdrop-blur-sm overflow-hidden flex flex-col flex-grow min-h-[500px] lg:min-h-[640px] relative">
+                
+                <!-- Map Filter bar -->
+                <div class="bg-slate-950/80 px-4 py-3 border-b border-violet-900/30 flex flex-wrap justify-between items-center gap-2.5 z-10">
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-2 w-2 relative">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <h3 class="text-xs font-bold text-slate-300">מיקוד במפה:</h3>
+                    </div>
+
+                    <!-- Option to view general map vs single question split -->
+                    <div class="flex items-center gap-1.5">
+                        <button id="btn-map-all" onclick="setMapGrouping('all')" class="px-3 py-1 bg-violet-600 text-white rounded-lg text-xs font-bold transition-all">
+                            מפת התאמה כללית
+                        </button>
+                        
+                        <div class="flex items-center gap-1 bg-slate-900 border border-slate-800 rounded-lg p-0.5">
+                            <span class="text-[10px] text-slate-400 px-1.5">התפלגות לפי שאלה:</span>
+                            <select id="map-question-select" onchange="setMapGrouping(this.value)" class="bg-slate-950 text-white text-[11px] font-bold py-0.5 px-1 focus:outline-none">
+                                <option value="q1">שאלה 1 (קיץ/חורף)</option>
+                                <option value="q2">שאלה 2 (קפה/תה)</option>
+                                <option value="q3">שאלה 3 (בוקר/לילה)</option>
+                                <option value="q4">שאלה 4 (שוקולד/מלוח)</option>
+                                <option value="q5">שאלה 5 (כלב/חתול)</option>
+                                <option value="q6">שאלה 6 (ספונטני/תכנון)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Map Legend/Instructions -->
+                <div id="map-instructions-banner" class="absolute top-16 left-4 right-4 bg-violet-950/50 border border-violet-700/20 backdrop-blur-sm rounded-xl p-3 z-10 flex justify-between items-center text-xs">
+                    <div>
+                        <span class="font-bold text-violet-200">איך חוקרים את הקשרים?</span>
+                        <span class="text-slate-300"> קווים מחברים בין בנות עם התאמה גבוהה. לחצי על נקודה כדי לראות את הפרופיל שלה!</span>
+                    </div>
+                    <div class="flex gap-2.5 text-[11px] font-semibold text-slate-400">
+                        <span class="flex items-center gap-1"><span class="w-3 h-1.5 bg-fuchsia-500 rounded-full"></span> קשר ידני</span>
+                        <span class="flex items-center gap-1"><span class="w-3 h-1.5 bg-violet-400 rounded-full opacity-60"></span> קשר התאמה</span>
+                    </div>
+                </div>
+
+                <!-- Network Canvas Container -->
+                <div class="relative flex-grow w-full h-full min-h-[400px]">
+                    <canvas id="network-canvas" class="absolute inset-0 w-full h-full cursor-grab active:cursor-grabbing"></canvas>
+                    
+                    <!-- Empty State Overlay -->
+                    <div id="empty-state" class="absolute inset-0 flex flex-col justify-center items-center text-center p-6 bg-slate-950/70 backdrop-blur-xs transition-opacity duration-300">
+                        <div class="w-16 h-16 rounded-full bg-violet-950/60 border border-violet-700/30 flex items-center justify-center text-violet-400 text-2xl mb-3 animate-bounce">
+                            <i class="fa-solid fa-users-viewfinder"></i>
+                        </div>
+                        <h4 class="text-base font-bold text-slate-200 mb-1">בסיס הנתונים ריק</h4>
+                        <p class="text-xs text-slate-400 max-w-sm mb-4">היכנסי למצב מנהלת ("הזנת נתונים") בראש העמוד וטעני 40 משתתפות לדוגמה כדי להתחיל לחקור!</p>
+                    </div>
+
+                    <!-- Selected Node Info Drawer -->
+                    <div id="node-info-drawer" class="absolute bottom-4 right-4 left-4 bg-slate-950/95 border border-violet-800/40 rounded-xl p-4 shadow-2xl z-20 hidden transition-all duration-300">
+                        <div class="flex flex-col md:flex-row justify-between gap-4">
+                            <div class="flex items-start gap-3">
+                                <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-violet-500 to-fuchsia-500 flex items-center justify-center text-white font-bold text-lg" id="drawer-avatar">
+                                    -
+                                </div>
+                                <div>
+                                    <h4 class="text-base font-bold text-white flex items-center gap-2">
+                                        <span id="drawer-name">-</span>
+                                        <span class="text-xs bg-violet-900/80 text-violet-200 px-2.5 py-0.5 rounded-full" id="drawer-authority">-</span>
+                                    </h4>
+                                    <!-- Answers badges -->
+                                    <div class="flex flex-wrap gap-1.5 mt-2" id="drawer-answers">
+                                        <!-- badges injected via js -->
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-3 border-t border-slate-800 md:border-t-0 pt-3 md:pt-0">
+                                <div class="text-xs text-slate-400">
+                                    <span class="block">חיבורים ישירים: <strong id="drawer-conn-count" class="text-violet-400 font-bold">-</strong></span>
+                                    <span class="block">תואמות לחלוטין (6/6): <strong id="drawer-match-count" class="text-emerald-400 font-bold">-</strong></span>
+                                </div>
+                                <button onclick="closeDrawer()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-xs transition-colors">
+                                    סגור פרטים
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Custom Toast Alert -->
+                <div id="custom-toast" class="absolute top-4 right-4 left-4 bg-emerald-950/90 border border-emerald-500/30 text-emerald-200 px-4 py-3 rounded-xl shadow-lg flex items-center justify-between transition-all duration-300 transform -translate-y-20 opacity-0 z-50">
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-400"></i>
+                        <span id="toast-message" class="text-xs font-semibold">הפעולה בוצעה בהצלחה!</span>
+                    </div>
+                    <button onclick="hideToast()" class="text-emerald-400 hover:text-white text-xs font-bold">סגור</button>
+                </div>
+
+            </div>
+
+            <!-- Participants list search and table -->
+            <div id="participants-table-container" class="hidden bg-slate-900/80 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                    <h3 class="text-base font-bold text-slate-200">
+                        <i class="fa-solid fa-users ml-2 text-violet-400"></i>רשימת המשתתפות הרשומות בסדנה (<span id="list-count">0</span>)
+                    </h3>
+                    <div class="relative w-full sm:w-64">
+                        <input type="text" id="search-participants" oninput="filterParticipantsTable()" placeholder="חיפוש לפי שם או רשות..." class="w-full bg-slate-950 border border-slate-800 focus:border-violet-500 rounded-lg px-3 py-1.5 pr-8 text-xs text-white focus:outline-none">
+                        <i class="fa-solid fa-magnifying-glass absolute right-2.5 top-2.5 text-slate-500 text-xs"></i>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/40">
+                    <table class="w-full text-right border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-900 text-slate-400 border-b border-slate-800">
+                                <th class="p-3 font-semibold">שם</th>
+                                <th class="p-3 font-semibold">רשות מייצגת</th>
+                                <th class="p-3 font-semibold">תשובות שאלון</th>
+                                <th class="p-3 font-semibold text-center">פעולות</th>
+                            </tr>
+                        </thead>
+                        <tbody id="participants-table-body" class="divide-y divide-slate-800 text-slate-300">
+                            <!-- Injected dynamically -->
+                            <tr>
+                                <td colspan="4" class="p-6 text-center text-slate-500 italic">אין עדיין משתתפות רשומות במערכת.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+        
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-auto border-t border-violet-950/40 bg-slate-950/90 py-4 text-center text-xs text-slate-500">
+        <p>© 2026 ממשק קשרים וחיבורים • מערכת נטוורקינג מתקדמת לסדנאות ולמפגשי רשויות מקומיות.</p>
+    </footer>
+
+    <!-- Firebase & Cloud Sync Module -->
+    <!-- <script type="module"> -->
+    <!-- </script> -->
+</body>
+</html>
